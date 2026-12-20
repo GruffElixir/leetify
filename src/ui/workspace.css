@@ -271,6 +271,16 @@ body.leetify-open {
   border-radius: 20px;
   padding: 3px 10px;
 }
+#leetify-workspace .lf-meta .lf-tags-toggle {
+  background: transparent;
+  border: 1px dashed var(--lf-border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+#leetify-workspace .lf-meta .lf-tags-toggle:hover {
+  background: var(--lf-hover);
+}
 #leetify-workspace .lf-description {
   padding: 5px 27px 30px;
   font-size: var(--lf-problem-font, 15px);
@@ -730,6 +740,38 @@ body.leetify-open {
   margin: 10px 0;
   max-height: 130px;
   overflow: auto;
+}
+.leetify-dialog-layer .lf-snippet-label {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.leetify-dialog-layer .lf-snippet-label code {
+  font-weight: 600;
+}
+.leetify-dialog-layer .lf-snippet-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.leetify-dialog-layer .lf-snippet-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.leetify-dialog-layer .lf-snippet-form > :is(h3, p) {
+  margin: 0;
+}
+.leetify-dialog-layer .lf-snippet-form > p {
+  font-size: 12px;
+}
+.leetify-dialog-layer .lf-snippet-editor {
+  height: min(240px, 34dvh);
+  min-width: 0;
+  border: 1px solid var(--lf-border);
+  border-radius: 8px;
+  overflow: hidden;
 }
 .leetify-dialog-layer .lf-tools-grid {
   display: grid;

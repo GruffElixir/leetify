@@ -59,6 +59,7 @@ export function createShell({ document: doc, settings, onAction }) {
   saveStatus.replaceWith(saveButton);
   const tools = root.querySelector('.lf-editor-tools');
   tools.append(
+    button(doc, { label: 'Snippets', name: 'snippet', action: 'snippets' }),
     button(doc, { label: 'Templates and recovery', name: 'template', action: 'templates' }),
     button(doc, { label: 'Editor tools', name: 'more', action: 'tools' })
   );

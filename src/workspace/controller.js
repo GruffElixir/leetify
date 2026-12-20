@@ -17,6 +17,7 @@ import { createEditor } from '../ui/editor.js';
 import { createTestPanel } from '../ui/test-panel.js';
 import { createSubmissions } from '../ui/submissions.js';
 import { openTemplates } from '../ui/templates.js';
+import { openSnippets } from '../ui/snippets.js';
 import { openDialog, confirmDialog } from '../ui/dialog.js';
 import { button } from '../ui/icons.js';
 import { bindSplitter } from '../ui/splitter.js';
@@ -77,6 +78,7 @@ export class WorkspaceController {
       onChange: (code) => this.edited(code),
       onCursor: (cursor) =>
         this.shell.setStatus('cursor', `Ln ${cursor.line}, Col ${cursor.column}`),
+      getSnippets: () => this.state.snippets[this.language] || [],
     });
     this.tests = createTestPanel({
       parent: this.shell.tests,
@@ -251,14 +253,33 @@ export class WorkspaceController {
         useLocalCpp(this.settings, this.language) ? 'C++20 · local' : 'Piston · not checked'
       );
   }
+  // Topics and rating are spoilers, so every problem starts with them hidden.
+  renderTags(pill) {
+    const toggle = this.document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'lf-tags-toggle';
+    this.shell.meta.append(toggle);
+    const tags = this.current.tags.map(pill);
+    const show = (visible) => {
+      toggle.textContent = visible ? 'Hide tags' : 'Show tags';
+      toggle.setAttribute('aria-expanded', String(visible));
+      for (const tag of tags) tag.hidden = !visible;
+    };
+    toggle.addEventListener('click', () => show(toggle.getAttribute('aria-expanded') !== 'true'));
+    show(false);
+  }
   renderProblem() {
     this.shell.title.textContent = this.current.title;
     this.shell.meta.replaceChildren();
-    for (const text of [...this.current.limits, ...this.current.tags]) {
+    const pill = (text) => {
       const span = this.document.createElement('span');
-      span.textContent = text.replace(/(?:time|memory) limit per test\s*/i, '');
+      span.textContent = text;
       this.shell.meta.append(span);
-    }
+      return span;
+    };
+    for (const text of this.current.limits)
+      pill(text.replace(/(?:time|memory) limit per test\s*/i, ''));
+    if (this.current.tags.length) this.renderTags(pill);
     if (this.active) this.shell.description.replaceChildren(this.current.statement);
     this.tests.setCases([
       ...this.current.samples,
@@ -985,6 +1006,22 @@ export class WorkspaceController {
       document: this.document,
     });
   }
+  async snippets() {
+    this.closeDialog();
+    const language = this.language;
+    const selection = this.editor.getSelection();
+    const state = await this.storage.readSnapshot();
+    this.dialog = openSnippets({
+      snippets: state.snippets[language] || [],
+      language,
+      selection,
+      settings: this.settings,
+      onSave: (snippet) => this.storage.saveSnippet({ language, snippet }),
+      onDelete: (snippet) => this.storage.deleteSnippet({ language, id: snippet.id }),
+      onInsert: (snippet) => this.editor.insertSnippet(snippet.code),
+      document: this.document,
+    });
+  }
   replaceSource(code) {
     const draft = this.draft();
     draft.code = code;
@@ -1079,6 +1116,8 @@ export class WorkspaceController {
         return this.runner.openOptions();
       case 'templates':
         return this.templates();
+      case 'snippets':
+        return this.snippets();
       case 'tools':
         return this.tools();
       case 'retry-save':

@@ -31,6 +31,7 @@ function render(next) {
   for (const text of [
     `${Object.keys(state.solutions).length} problems`,
     `${Object.values(state.templates).reduce((sum, list) => sum + list.length, 0)} templates`,
+    `${Object.values(state.snippets).reduce((sum, list) => sum + list.length, 0)} snippets`,
     `${state.recoveredDrafts.length} recovered drafts`,
   ]) {
     const span = document.createElement('span');
@@ -211,7 +212,7 @@ for (const button of root.querySelectorAll('[data-import]'))
         confirmDialog({
           title: 'Replace local data?',
           message:
-            'Replace solutions, templates, cases, and preferences with this backup? A recovery snapshot is saved before the replacement.',
+            'Replace solutions, templates, snippets, cases, and preferences with this backup? A recovery snapshot is saved before the replacement.',
           confirmLabel: 'Replace local data',
           onConfirm: perform,
         });

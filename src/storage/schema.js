@@ -1,6 +1,7 @@
 import { normalizeSettings } from '../domain/settings.js';
 import { canonicalLegacyKey } from '../domain/problem.js';
 import { isLanguage } from '../domain/languages.js';
+import { SNIPPET_NAME } from '../domain/snippets.js';
 import { LeetifyError } from '../domain/errors.js';
 export const STORAGE_KEY = 'leetify_state_v3';
 export const object = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -13,6 +14,7 @@ export function emptyState() {
     settings: normalizeSettings(),
     solutions: {},
     templates: {},
+    snippets: {},
     cases: {},
     submissions: [],
     recoveredDrafts: [],
@@ -45,6 +47,22 @@ export function validateCases(cases) {
     hasExpected: item.hasExpected,
     custom: !!item.custom,
   }));
+}
+const SNIPPET_LENGTH = 1048576;
+export function validateSnippet(entry) {
+  if (!object(entry) || typeof entry.name !== 'string' || !SNIPPET_NAME.test(entry.name))
+    throw new LeetifyError(
+      'INVALID_DATA',
+      'Use a short name with letters, digits or underscores, starting with a letter, such as dsu.'
+    );
+  if (typeof entry.code !== 'string' || !entry.code.trim() || entry.code.length > SNIPPET_LENGTH)
+    throw new LeetifyError('INVALID_DATA', 'Add some code to the snippet.');
+  return {
+    id: typeof entry.id === 'string' && entry.id ? entry.id : id('snip'),
+    name: entry.name,
+    code: entry.code,
+    updatedAt: Number.isFinite(entry.updatedAt) ? entry.updatedAt : 0,
+  };
 }
 export function validateState(value, allowSnapshots = true) {
   const bad = () => {
@@ -97,6 +115,18 @@ export function validateState(value, allowSnapshots = true) {
     )
       bad();
     next.templates[lang] = clone(list);
+  }
+  // Optional: older backups have no snippets.
+  if (value.snippets !== undefined) {
+    if (!object(value.snippets)) bad();
+    for (const [lang, list] of Object.entries(value.snippets)) {
+      if (!isLanguage(lang) || !Array.isArray(list)) bad();
+      try {
+        next.snippets[lang] = list.map(validateSnippet);
+      } catch {
+        bad();
+      }
+    }
   }
   for (const [key, cases] of Object.entries(value.cases)) {
     if (canonicalLegacyKey(key) !== key) bad();
