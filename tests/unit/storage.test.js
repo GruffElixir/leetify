@@ -268,3 +268,64 @@ test('migration retains multi-character and numeric legacy indices', async () =>
   assert.equal(state.solutions['cf:4:AA'].python.code, 'site index');
   assert.equal(state.solutions['cf:4:1'].java.code, 'numeric index');
 });
+
+test('snippets persist per language, keep unique names, and merge without loss', async () => {
+  const h = harness();
+  await h.repo.initialize();
+  const dsu = await h.repo.saveSnippet({
+    language: 'cpp',
+    snippet: { name: 'dsu', code: 'struct DSU {};' },
+  });
+  await h.repo.saveSnippet({
+    language: 'python',
+    snippet: { name: 'dsu', code: 'class DSU: ...' },
+  });
+  await assert.rejects(
+    () => h.repo.saveSnippet({ language: 'cpp', snippet: { name: 'dsu', code: 'other' } }),
+    /already have a snippet/
+  );
+  await h.repo.saveSnippet({
+    language: 'cpp',
+    snippet: { ...dsu, code: 'struct DSU { int n; };' },
+  });
+  for (const snippet of [
+    { name: 'two words', code: 'x' },
+    { name: '9x', code: 'x' },
+    { name: 'x', code: ' ' },
+  ])
+    assert.throws(() => h.repo.saveSnippet({ language: 'cpp', snippet }));
+  const state = await h.repo.readSnapshot();
+  assert.deepEqual(
+    state.snippets.cpp.map((s) => s.code),
+    ['struct DSU { int n; };']
+  );
+
+  // Backups made before snippets existed still import and leave snippets alone.
+  const old = await h.repo.exportBackup();
+  delete old.state.snippets;
+  await h.repo.importBackup({ backup: old, mode: 'merge' });
+  assert.equal((await h.repo.readSnapshot()).snippets.cpp.length, 1);
+
+  const other = await h.repo.exportBackup();
+  other.state.snippets.cpp[0].code = 'imported';
+  await h.repo.importBackup({ backup: other, mode: 'merge' });
+  await h.repo.importBackup({ backup: await h.repo.exportBackup(), mode: 'merge' });
+  const merged = (await h.repo.readSnapshot()).snippets.cpp;
+  assert.deepEqual(
+    merged.map((s) => [s.name, s.code]),
+    [
+      ['dsu', 'struct DSU { int n; };'],
+      ['dsu_2', 'imported'],
+    ]
+  );
+  assert.equal(new Set(merged.map((s) => s.id)).size, 2);
+
+  await h.repo.deleteSnippet({ language: 'cpp', id: dsu.id });
+  assert.deepEqual(
+    (await h.repo.readSnapshot()).snippets.cpp.map((s) => s.name),
+    ['dsu_2']
+  );
+  const invalid = await h.repo.exportBackup();
+  invalid.state.snippets.cpp = [{ name: 'x' }];
+  await assert.rejects(() => h.repo.importBackup({ backup: invalid }));
+});

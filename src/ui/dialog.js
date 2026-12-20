@@ -41,12 +41,14 @@ export function openDialog({
       panel.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')
     ).filter((e) => !e.disabled && e.getClientRects().length);
   layer.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    // An editor inside the dialog uses Escape first, to close its suggestions or search.
+    if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
       event.stopPropagation();
       close();
     }
-    if (event.key === 'Tab') {
+    // CodeMirror claims Tab for indentation; only trap focus for unhandled Tab presses.
+    if (event.key === 'Tab' && !event.defaultPrevented) {
       const items = focusable();
       const current = items.indexOf(doc.activeElement);
       if (event.shiftKey && current <= 0) {

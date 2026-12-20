@@ -6,12 +6,15 @@ A Firefox extension that turns Codeforces problem pages into a focused coding wo
 
 - A bundled CodeMirror 6 editor for C++, Python, Java, and JavaScript, with undo, search, indentation, comments, folding, and bracket matching.
 - A bundled C++20 WebAssembly compiler. Click Run with no Docker, server, separate compiler or endpoint setup. Code and input stay on your computer, including when offline.
+- Your own snippets per language: type a name such as `dsu` and press Tab. Save selected code from the **Snippets** button; `${1:n}` marks a value to fill in and `${0}` the final cursor position.
+- C++ autocomplete for keywords, the standard library, container methods and names in your file. It does not analyze types, so `.` suggests methods of every container.
 - Charcoal, light, and Monokai themes. Resizable panes and a separate test drawer, stacked layouts, focus mode on wide screens, and compact phone views.
 - Per-problem, per-language drafts in Firefox storage. Contest/problemset aliases share a draft; gym problems stay separate. Conflicts preserve both sources, including later edits before choosing the stored draft.
+- Problem tags and difficulty rating stay hidden until you click **Show tags**, as in a live round.
 - Every sample pair, with spaces and blank lines preserved. Custom cases persist. Runs capture source, language, endpoint, and cases once; Cancel stops the queue.
 - Compiler/runtime diagnostics separate from stdout. Token comparisons are labeled; cases without expected output report execution rather than a comparison pass.
 - Fresh submission forms, real compiler choices, explicit source review, confirmed receipt IDs, and polling of that exact submission. Public status rows cannot confirm an own-history receipt. Uncertain POSTs are never retried automatically.
-- Templates, recovered drafts, fresh JSON backups, validated imports, and three pre-import recovery snapshots.
+- Templates, snippets, recovered drafts, fresh JSON backups, validated imports, and three pre-import recovery snapshots.
 - Local math rendering for fetched statements. Existing statement nodes and rendered formulas survive toggles.
 
 ## Build and load
@@ -80,6 +83,17 @@ Firefox 140+ displays the website-content transmission declaration during instal
 | Run all cases | Ctrl+Enter |
 | Review submission | Ctrl+Shift+Enter |
 | Search source | Ctrl+F |
+| Insert snippet / suggestion | Tab |
+| Open suggestions | Ctrl+Space |
+| Copy line down / up | Ctrl+↓ / Ctrl+↑ (or Shift+Alt+↓ / ↑) |
+| Move line down / up | Alt+↓ / Alt+↑ |
+| Delete line | Ctrl+Shift+K |
+| Select line | Ctrl+L |
+| Select next match | Ctrl+D |
+| Select all matches | Ctrl+F2 |
+| Add cursor below / above | Ctrl+Alt+↓ / Ctrl+Alt+↑ (or Ctrl+click) |
+| Find and replace | Ctrl+H |
+| Go to line | Ctrl+G |
 | Toggle comment | Ctrl+/ |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z |
 | Resize a focused divider | Arrows, Home, End |

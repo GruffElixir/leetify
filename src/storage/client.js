@@ -45,6 +45,12 @@ export class StorageClient {
   deleteTemplate(args) {
     return this.request('deleteTemplate', args);
   }
+  saveSnippet(args) {
+    return this.request('saveSnippet', args);
+  }
+  deleteSnippet(args) {
+    return this.request('deleteSnippet', args);
+  }
   recordSubmission(args) {
     return this.request('recordSubmission', args);
   }

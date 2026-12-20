@@ -18,6 +18,8 @@ const paths = {
   list: 'M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1',
   more: 'M4 12h1m6 0h1m6 0h1',
   check: 'm4 12 5 5L20 6',
+  snippet:
+    'M8 4c-3 0-3 2-3 4s0 4-2 4c2 0 2 2 2 4s0 4 3 4m8-16c3 0 3 2 3 4s0 4 2 4c-2 0-2 2-2 4s0 4-3 4',
   plus: 'M12 4v16M4 12h16',
   exit: 'M9 3H3v18h6m5-16 7 7-7 7M7 12h14',
 };

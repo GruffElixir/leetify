@@ -4,6 +4,7 @@ import { openDialog } from '../../src/ui/dialog.js';
 import { bindSplitter } from '../../src/ui/splitter.js';
 import { createTestPanel } from '../../src/ui/test-panel.js';
 import { openTemplates } from '../../src/ui/templates.js';
+import { openSnippets } from '../../src/ui/snippets.js';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings.js';
 const actions = [];
 const changes = [];
@@ -26,6 +27,7 @@ const editor = createEditor({
   language: 'cpp',
   code: 'int main() {\n    return 0;\n}\n',
   settings,
+  getSnippets: () => window.testSnippets || [],
   onChange: (code) => changes.push(code),
   onCursor: (cursor) => shell.setStatus('cursor', `Ln ${cursor.line}, Col ${cursor.column}`),
 });
@@ -49,4 +51,14 @@ bindSplitter({
     shell.configure(settings);
   },
 });
-window.testApp = { shell, editor, panel, changes, actions, settings, openDialog, openTemplates };
+window.testApp = {
+  shell,
+  editor,
+  panel,
+  changes,
+  actions,
+  settings,
+  openDialog,
+  openTemplates,
+  openSnippets,
+};

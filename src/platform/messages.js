@@ -11,6 +11,8 @@ const storageMethods = new Set([
   'saveCases',
   'saveTemplate',
   'deleteTemplate',
+  'saveSnippet',
+  'deleteSnippet',
   'recordSubmission',
   'exportBackup',
   'importBackup',

@@ -142,3 +142,20 @@ test('first-run consent works with the restricted content-script API surface', a
   await expect.poll(() => page.evaluate(() => __leetifyTest.executionRequests.length)).toBe(2);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+test('problem tags stay hidden until requested and hide again on navigation', async ({ page }) => {
+  await extension(page);
+  const tag = page.locator('.lf-meta span', { hasText: 'math' });
+  const show = page.getByRole('button', { name: 'Show tags' });
+  await expect(show).toBeVisible();
+  await expect(tag).toBeHidden();
+  await show.click();
+  await expect(tag).toBeVisible();
+  await page.getByRole('button', { name: 'Hide tags' }).click();
+  await expect(tag).toBeHidden();
+  await show.click();
+  await chooseProblem(page, 'B');
+  await page.goBack();
+  await expect(page.locator('h1')).toContainText('A.');
+  await expect(show).toBeVisible();
+  await expect(tag).toBeHidden();
+});

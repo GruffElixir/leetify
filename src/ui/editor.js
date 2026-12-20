@@ -1,21 +1,49 @@
-import { EditorState, Compartment } from '@codemirror/state';
+import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
-import { indentWithTab, undo, redo } from '@codemirror/commands';
+import {
+  copyLineDown,
+  copyLineUp,
+  indentWithTab,
+  redo,
+  selectLine,
+  undo,
+} from '@codemirror/commands';
+import { gotoLine, openSearchPanel, selectSelectionMatches } from '@codemirror/search';
 import { indentUnit, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { cpp } from '@codemirror/lang-cpp';
 import { python } from '@codemirror/lang-python';
 import { java } from '@codemirror/lang-java';
 import { javascript } from '@codemirror/lang-javascript';
+import { dedent } from '../domain/snippets.js';
+import {
+  cppCompletions,
+  enterCompletion,
+  insertSnippet,
+  snippetCompletions,
+  tabCompletion,
+} from './completions.js';
 const languages = { cpp, python, java, javascript };
+// VS Code habits that CodeMirror's defaults miss. Alt+arrows (move), Shift+Alt+arrows (copy),
+// Ctrl+D, Ctrl+Shift+K and Ctrl+/ already come with basicSetup.
+const vscodeKeys = [
+  { key: 'Ctrl-ArrowDown', run: copyLineDown },
+  { key: 'Ctrl-ArrowUp', run: copyLineUp },
+  { key: 'Mod-l', run: selectLine, preventDefault: true },
+  { key: 'Mod-F2', run: selectSelectionMatches, preventDefault: true },
+  { win: 'Ctrl-h', linux: 'Ctrl-h', run: openSearchPanel, preventDefault: true },
+  { win: 'Ctrl-g', linux: 'Ctrl-g', run: gotoLine, preventDefault: true },
+];
 export function createEditor({
   parent,
   language = 'cpp',
   code = '',
   settings,
+  label = 'Solution editor',
   onChange = () => {},
   onCursor = () => {},
+  getSnippets = () => [],
 }) {
   const appearance = new Compartment();
   const languageConfig = new Compartment();
@@ -89,8 +117,23 @@ export function createEditor({
           '.cm-tooltip': {
             backgroundColor: 'var(--lf-surface)',
             color: 'var(--lf-text)',
-            borderColor: 'var(--lf-border)',
+            border: '1px solid var(--lf-border)',
           },
+          '.cm-tooltip.cm-tooltip-autocomplete > ul': {
+            fontFamily: 'inherit',
+            maxHeight: '14em',
+          },
+          '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px 3px 6px' },
+          '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+            backgroundColor: 'var(--lf-selection)',
+            color: 'var(--lf-text)',
+          },
+          '.cm-completionDetail': { color: 'var(--lf-muted)', fontStyle: 'normal' },
+          '.cm-completionMatchedText': {
+            color: 'var(--lf-accent)',
+            textDecoration: 'none',
+          },
+          '.lf-snippet-preview': { margin: 0, whiteSpace: 'pre', overflow: 'hidden' },
         },
         { dark: config.theme !== 'light' }
       ),
@@ -105,11 +148,19 @@ export function createEditor({
       ),
     ];
   }
+  const complete = snippetCompletions(getSnippets);
+  const completeCpp = cppCompletions(getSnippets);
   function state(lang, source) {
+    const sources = [{ autocomplete: complete }];
+    if (lang === 'cpp') sources.push({ autocomplete: completeCpp });
     return EditorState.create({
       doc: source,
       extensions: [
+        EditorState.languageData.of(() => sources),
+        Prec.highest(keymap.of([{ key: 'Enter', run: enterCompletion }])),
         keymap.of([
+          ...vscodeKeys,
+          { key: 'Tab', run: tabCompletion(getSnippets, lang) },
           { key: 'Mod-Shift-z', run: redo },
           indentWithTab,
           // Run/Submit shortcuts bubble to the workspace; claim them so basicSetup inserts nothing.
@@ -122,7 +173,7 @@ export function createEditor({
         languageConfig.of((languages[lang] || cpp)()),
         appearance.of(theme()),
         wrapping.of(config.wrap ? EditorView.lineWrapping : []),
-        EditorView.contentAttributes.of({ 'aria-label': 'Solution editor', spellcheck: 'false' }),
+        EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !silent) onChange(update.state.doc.toString());
           if (update.selectionSet || update.docChanged) {
@@ -168,6 +219,17 @@ export function createEditor({
     },
     configure,
     focus: () => view.focus(),
+    /** The selected code, whole lines where only indentation precedes it, without shared indent. */
+    getSelection() {
+      const { from, to } = view.state.selection.main;
+      const line = view.state.doc.lineAt(from);
+      const start = line.text.slice(0, from - line.from).trim() ? from : line.from;
+      return from === to ? '' : dedent(view.state.sliceDoc(start, to)).replace(/\n+$/, '');
+    },
+    insertSnippet(code) {
+      insertSnippet(view, code);
+      view.focus();
+    },
     undo: () => undo(view),
     redo: () => redo(view),
     dispose: () => {

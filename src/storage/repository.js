@@ -6,6 +6,7 @@ import {
   validateState,
   validateIdentity,
   validateCases,
+  validateSnippet,
   recover,
   nextSolutionRevision,
 } from './schema.js';
@@ -156,6 +157,28 @@ export class StorageRepository {
         delete state.settings.activeTemplateByLang[language];
     });
   }
+  saveSnippet({ language, snippet }) {
+    if (!isLanguage(language)) throw new LeetifyError('INVALID_DATA', 'Invalid language.');
+    const entry = validateSnippet({ ...snippet, updatedAt: this.now() });
+    return this.mutate((state) => {
+      const list = (state.snippets[language] ||= []);
+      if (list.some((s) => s.name === entry.name && s.id !== entry.id))
+        throw new LeetifyError(
+          'INVALID_DATA',
+          `You already have a snippet named “${entry.name}”. Edit that one or choose another name.`
+        );
+      const index = list.findIndex((s) => s.id === entry.id);
+      if (index < 0) list.push(entry);
+      else list[index] = entry;
+      return entry;
+    });
+  }
+  deleteSnippet({ language, id: snippetId }) {
+    if (!isLanguage(language)) throw new LeetifyError('INVALID_DATA', 'Invalid language.');
+    return this.mutate((state) => {
+      state.snippets[language] = (state.snippets[language] || []).filter((s) => s.id !== snippetId);
+    });
+  }
   recordSubmission(record) {
     validateIdentity(record.key, record.language);
     const { expectedStatusRevision, ...data } = record;
@@ -224,6 +247,17 @@ export class StorageRepository {
             if (!same) target.push(entry);
             else if (same.code !== entry.code)
               target.push({ ...entry, id: id('tpl'), name: `${entry.name} (imported)` });
+          }
+        for (const [lang, list] of Object.entries(imported.snippets))
+          for (const entry of list) {
+            const target = (state.snippets[lang] ||= []);
+            if (target.some((s) => s.name === entry.name && s.code === entry.code)) continue;
+            // Names are what you type, so a different snippet with a taken name gets a new one.
+            let name = entry.name;
+            for (let n = 2; target.some((s) => s.name === name); n++)
+              name = `${entry.name.slice(0, 36)}_${n}`;
+            const taken = target.some((s) => s.id === entry.id);
+            target.push({ ...entry, name, id: taken ? id('snip') : entry.id });
           }
         for (const [key, cases] of Object.entries(imported.cases)) {
           const target = (state.cases[key] ||= []);
